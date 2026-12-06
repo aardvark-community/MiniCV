@@ -69,41 +69,45 @@ jobs:
         with:
           name: mac_arm64
           path: libs/Native/MiniCV/mac/ARM64/
-  # linux_x64:
-  #   name: Linux (x64)
-  #   runs-on: ubuntu-18.04
-  #   steps:  
-  #     - name: Checkout
-  #       uses: actions/checkout@v2
-  #     - name: 'Setup NuGet Credentials'
-  #       shell: 'bash'
-  #       run: >
-  #         mono .config/nuget.exe
-  #         sources add
-  #         -source "https://nuget.pkg.github.com/aardvark-community/index.json"
-  #         -storepasswordincleartext
-  #         -name "GitHub"
-  #         -username "aardvark-community"
-  #         -password "${{ secrets.GITHUB_TOKEN }}"
-  #     - name: Build Native Libraries
-  #       env:
-  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  #       run: ./buildnative.sh
-  #     - name: Install Dotnet
-  #       uses: actions/setup-dotnet@v1
-  #       with:
-  #         dotnet-version: '6.0.100'
-  #     - name: Restore Tools
-  #       run: dotnet tool restore
-  #     - name: Restore
-  #       run: dotnet paket restore
-  #     - name: Test
-  #       run: dotnet run --project src/Test/Test.fsproj
-  #     - name: Upload Linux native libs
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: linux_x64
-  #         path: libs/Native/MiniCV/linux/AMD64/
+  linux_x64:
+    name: Linux (x64)
+    # oldest hosted image, so the library loads on any glibc from 2.35 on; it also still has mono (vcpkg's nuget cache)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install Dotnet
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: 'Setup NuGet Credentials'
+        shell: 'bash'
+        run: >
+          dotnet nuget add source
+          "https://nuget.pkg.github.com/aardvark-community/index.json"
+          --name "GitHub"
+          --username "aardvark-community"
+          --password "${{ secrets.GITHUB_TOKEN }}"
+          --store-password-in-clear-text
+      - name: Build Native Libraries
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./buildnative.sh
+      - name: Check that only system libraries are needed
+        run: |
+          ldd libs/Native/MiniCV/linux/AMD64/libMiniCVNative.so
+          ! ldd libs/Native/MiniCV/linux/AMD64/libMiniCVNative.so | grep -vE 'linux-vdso|libstdc\+\+|libm\.so|libgcc_s|libc\.so|ld-linux|libdl|libpthread|librt'
+      - name: Restore Tools
+        run: dotnet tool restore
+      - name: Restore
+        run: dotnet paket restore
+      - name: Test
+        run: dotnet run --project src/Test/Test.fsproj
+      - name: Upload Linux native libs
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux_x64
+          path: libs/Native/MiniCV/linux/AMD64/
   windows_x64:
     name: Windows (x64)
     # pinned like aardvark.optimization: the VS 2026 image breaks vcpkg builds
@@ -150,7 +154,7 @@ jobs:
     needs: 
       - mac_x64
       - windows_x64
-      #- linux_x64
+      - linux_x64
       - mac_arm64
     runs-on: windows-latest
     permissions:
@@ -170,11 +174,11 @@ jobs:
         with:
           name: mac_arm64
           path: libs/Native/MiniCV/mac/ARM64/
-      # - name: Download Linux dependencies
-      #   uses: actions/download-artifact@v2
-      #   with:
-      #     name: linux_x64
-      #     path: libs/Native/MiniCV/linux/AMD64/
+      - name: Download Linux dependencies
+        uses: actions/download-artifact@v8
+        with:
+          name: linux_x64
+          path: libs/Native/MiniCV/linux/AMD64/
       - name: Download Windows dependencies
         uses: actions/download-artifact@v8
         with:
