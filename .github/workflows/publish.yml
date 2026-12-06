@@ -89,6 +89,8 @@ jobs:
           --username "aardvark-community"
           --password "${{ secrets.GITHUB_TOKEN }}"
           --store-password-in-clear-text
+      - name: Let mono's nuget (vcpkg binary cache) see the same sources
+        run: mkdir -p ~/.config/NuGet && ln -sf ~/.nuget/NuGet/NuGet.Config ~/.config/NuGet/NuGet.Config
       - name: Build Native Libraries
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
