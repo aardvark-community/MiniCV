@@ -1,3 +1,6 @@
+### 1.1.20
+* the package contains the Linux x64 native library again (1.1.18 and 1.1.19 had none), built without GTK
+
 ### 1.1.19
 * fixed `refinePnPLM` (and the `...WithRefine LM` solvers): it started from a zero pose instead of the given one
 
